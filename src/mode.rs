@@ -2,11 +2,13 @@ use std::fmt;
 use std::path::PathBuf;
 
 use crate::cli::{Act, Ask};
+use crate::skill::Skill;
 use crate::state;
 
 pub const USAGE: &str = "usage: herdr-stack [daemon [--state-root <dir>]|tail|attach]
        herdr-stack status [--project <dir>]
-       herdr-stack start|stop|restart [--project <dir>] <unit>...";
+       herdr-stack start|stop|restart [--project <dir>] <unit>...
+       herdr-stack --skill [manifest]";
 
 const STATE_ROOT: &str = "--state-root";
 const PROJECT: &str = "--project";
@@ -34,11 +36,13 @@ pub enum Mode {
         ask: Ask,
         units: Vec<String>,
     },
+    Skill(Skill),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModeError {
     UnknownMode(String),
+    UnknownSkill(String),
     UnexpectedArgument(String),
     MissingValue(String),
     MissingUnit(String),
@@ -48,6 +52,7 @@ impl fmt::Display for ModeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ModeError::UnknownMode(arg) => write!(f, "unknown mode `{arg}`"),
+            ModeError::UnknownSkill(arg) => write!(f, "unknown skill `{arg}`"),
             ModeError::UnexpectedArgument(arg) => write!(f, "unexpected argument `{arg}`"),
             ModeError::MissingValue(flag) => write!(f, "`{flag}` needs a directory"),
             ModeError::MissingUnit(verb) => write!(f, "`{verb}` needs a unit to act on"),
@@ -79,6 +84,11 @@ where
             },
             "tail" => Mode::Tail,
             "attach" => Mode::Attach,
+            "--skill" => Mode::Skill(match args.next() {
+                None => Skill::Stack,
+                Some(name) => Skill::named(name.as_ref())
+                    .ok_or_else(|| ModeError::UnknownSkill(name.as_ref().to_string()))?,
+            }),
             "status" => Mode::Status {
                 ask: options(&mut args)?,
             },
@@ -259,6 +269,23 @@ mod tests {
         let err = from_args(["tui"]).unwrap_err();
         assert_eq!(err, ModeError::UnknownMode("tui".into()));
         assert!(err.to_string().contains("`tui`"));
+    }
+
+    #[test]
+    fn skill_flag_picks_the_stack_skill_unless_another_is_named() {
+        assert_eq!(from_args(["--skill"]), Ok(Mode::Skill(Skill::Stack)));
+        assert_eq!(
+            from_args(["--skill", "manifest"]),
+            Ok(Mode::Skill(Skill::Manifest))
+        );
+        assert_eq!(
+            from_args(["--skill", "nope"]),
+            Err(ModeError::UnknownSkill("nope".into()))
+        );
+        assert_eq!(
+            from_args(["--skill", "manifest", "extra"]),
+            Err(ModeError::UnexpectedArgument("extra".into()))
+        );
     }
 
     #[test]

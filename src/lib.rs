@@ -21,6 +21,7 @@ pub mod project;
 pub mod readable;
 pub mod rows;
 pub mod shell;
+pub mod skill;
 pub mod state;
 pub mod store;
 pub mod supervisor;

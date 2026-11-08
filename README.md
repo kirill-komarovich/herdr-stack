@@ -108,6 +108,20 @@ herdr-stack start|stop|restart [--project <dir>] <unit>...
 `status` and the verbs print JSON on stdout. Without `--project`, they use the nearest
 `.herdr-stack.toml` at or above the working directory.
 
+## Agent skills
+
+The binary carries two skills for coding agents. `herdr-stack` teaches an agent the CLI above.
+`herdr-stack-manifest` writes a project's `.herdr-stack.toml`, and the popup's empty state runs it as
+`/herdr-stack-manifest`, so install it for that to work. Write them wherever your agent reads skills,
+and again after updating:
+
+```sh
+dir=~/.claude/skills
+mkdir -p "$dir/herdr-stack" "$dir/herdr-stack-manifest"
+herdr-stack --skill >"$dir/herdr-stack/SKILL.md"
+herdr-stack --skill manifest >"$dir/herdr-stack-manifest/SKILL.md"
+```
+
 ## Development
 
 ```sh

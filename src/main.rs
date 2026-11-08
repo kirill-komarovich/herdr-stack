@@ -16,6 +16,7 @@ fn main() {
     };
 
     match mode {
+        Mode::Skill(skill) => print!("{}", skill.text()),
         Mode::Tui => {
             if let Err(error) = tui::run() {
                 eprintln!("herdr-stack: {error}");

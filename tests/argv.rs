@@ -25,8 +25,30 @@ fn the_tui_refuses_to_start_without_a_terminal() {
 }
 
 #[test]
+fn the_skill_flag_prints_a_skill_file_and_nothing_else() {
+    for (args, name) in [
+        (&["--skill"][..], "herdr-stack"),
+        (&["--skill", "manifest"][..], "herdr-stack-manifest"),
+    ] {
+        let output = run(args);
+        assert_eq!(output.status.code(), Some(0), "{args:?}");
+        assert!(output.stderr.is_empty(), "{args:?}");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            stdout.starts_with(&format!("---\nname: {name}\n")),
+            "{args:?} said {stdout}"
+        );
+    }
+}
+
+#[test]
 fn unknown_argv_exits_non_zero_with_a_usage_line() {
-    for args in [&["serve"][..], &["--help"][..], &["tail", "extra"][..]] {
+    for args in [
+        &["serve"][..],
+        &["--help"][..],
+        &["tail", "extra"][..],
+        &["--skill", "nope"][..],
+    ] {
         let output = run(args);
         assert_eq!(output.status.code(), Some(2), "{args:?}");
         assert!(output.stdout.is_empty(), "{args:?}");
